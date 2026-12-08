@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2420">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Gestion ANEP</title>
+<style>
+/* Layout: a header with a menu bar (three dropdown menus), then one working panel that shows the selected screen. */
+:root {
+  --bg: #eef1ee;
+  --panel: #ffffff;
+  --ink: #1d2521;
+  --muted: #5f6b64;
+  --line: #d3dbd5;
+  --accent: #1f7a4d;
+  --accent-ink: #ffffff;
+  --head: #1b2420;
+  --head-ink: #e9efeb;
+  --danger: #b3261e;
+  --zebra: #f6f8f6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613;
+    --panel: #19201c;
+    --ink: #e4ebe6;
+    --muted: #9aa8a0;
+    --line: #2c3731;
+    --accent: #55b783;
+    --accent-ink: #0d1510;
+    --head: #0c110e;
+    --head-ink: #dfe8e2;
+    --danger: #ff8a80;
+    --zebra: #1d2620;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613;
+  --panel: #19201c;
+  --ink: #e4ebe6;
+  --muted: #9aa8a0;
+  --line: #2c3731;
+  --accent: #55b783;
+  --accent-ink: #0d1510;
+  --head: #0c110e;
+  --head-ink: #dfe8e2;
+  --danger: #ff8a80;
+  --zebra: #1d2620;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  min-height: 100%;
+}
+* { box-sizing: border-box; }
+.app { max-width: 1100px; margin: 0 auto; padding-block: 16px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top {
+  background: var(--head); color: var(--head-ink);
+  border-radius: 8px; padding: 14px 18px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand { font-weight: 700; letter-spacing: .02em; font-size: 17px; }
+.brand small { display: block; font-weight: 400; font-size: 12px; color: #a9b8af; letter-spacing: 0; }
+.emblem { display: flex; justify-content: center; margin-bottom: 12px; }
+.emblem svg { width: 56px; height: 56px; }
+nav.menubar { display: flex; flex-wrap: wrap; gap: 6px; }
+.menu { position: relative; }
+.menu-btn {
+  background: transparent; color: var(--head-ink); border: 1px solid #3a4841;
+  padding: 8px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 14px;
+}
+.menu-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.dropdown {
+  position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 5;
+  min-width: 300px; max-width: calc(100vw - 32px);
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.28); display: grid;
+}
+.dropdown button {
+  display: block; width: 100%; text-align: start; background: none; border: 0; padding: 9px 12px;
+  border-radius: 6px; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+}
+.dropdown button:hover, .dropdown button:focus-visible { background: var(--zebra); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-top: 14px; overflow: hidden; }
+/* Menu screen background: dark green gradient with abstract chevron lines (no logo). */
+.panel.bg-menu {
+  color: #e4ebe6; min-height: 320px; border-color: #2c3731;
+  background-color: #13201a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3Cpath d='M30 25 L80 65 L30 105' fill='none' stroke='%2355b783' stroke-opacity='0.22' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M130 95 L180 135 L130 175' fill='none' stroke='%2355b783' stroke-opacity='0.12' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E"), linear-gradient(135deg, #0a100d 0%, #16241c 55%, #0d1712 100%);
+  background-repeat: repeat, no-repeat;
+}
+.panel.bg-menu .hint { color: #9fb5a8; }
+.bar { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bar h2 { margin: 0; font-size: 18px; }
+.body { padding: 16px; }
+.hint { color: var(--muted); margin: 8px 0; }
+.ctx { position: fixed; z-index: 20; min-width: 280px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: 0 10px 28px rgba(0,0,0,.28); display: grid; }
+.ctx button { display: block; width: 100%; text-align: start; background: none; border: 0; padding: 8px 12px; color: inherit; font: inherit; font-size: 14px; cursor: pointer; border-radius: 4px; }
+.ctx button:hover, .ctx button:focus-visible { background: var(--zebra); }
+.ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.colpanel { position: fixed; left: 50%; top: 20%; transform: translateX(-50%); z-index: 21; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; min-width: 260px; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+.colpanel-title { font-weight: 600; }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.colpanel .actions { margin-top: 6px; }
+input, select {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; max-width: 100%;
+}
+input[readonly] { opacity: .75; }
+.btn {
+  font: inherit; font-size: 14px; border-radius: 6px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.danger { color: var(--danger); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: start; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+tbody tr:nth-child(even) { background: var(--zebra); }
+td.num, th.num { text-align: end; }
+tr.pickable { cursor: pointer; }
+tr.sel td { background: var(--accent); color: var(--accent-ink); }
+.empty { padding: 20px 12px; text-align: center; color: var(--muted); }
+/* Forms */
+.form { max-width: 620px; }
+.fields { display: grid; gap: 12px; }
+.fld { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; }
+.fld > span { color: var(--ink); }
+.fld input, .fld select { width: 100%; }
+.fld.inline { display: flex; align-items: center; gap: 10px; }
+.fld.inline input { width: 240px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.msg { min-height: 1.4em; font-size: 13px; margin-top: 12px; }
+.msg.bad { color: var(--danger); }
+.msg.ok { color: var(--accent); }
+.search { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.search .msg { flex-basis: 100%; margin: 0; }
+.searchbar { margin-bottom: 14px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+.split-form { min-width: 0; }
+.picker { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.pick-head { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.pick-list { max-height: 260px; overflow: auto; display: grid; gap: 2px; }
+.pick-row { background: none; border: 0; text-align: start; padding: 8px; border-radius: 6px; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pick-row:hover, .pick-row:focus-visible { background: var(--zebra); }
+.dept-layout { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 14px; }
+.side { display: grid; gap: 8px; align-content: start; }
+.side .btn { width: 100%; }
+.notice { margin-top: 14px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+/* Dialog */
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0; width: min(440px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog form { padding: 18px; display: grid; gap: 12px; }
+dialog h3 { margin: 0; font-size: 17px; }
+dialog .fld { grid-template-columns: 1fr; }
+dialog .actions { margin-top: 6px; }
+.gate { max-width: 420px; margin: 40px auto; padding: 0 16px; }
+.gate-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 12px; }
+.gate-title { font-size: 18px; font-weight: 700; }
+.gate .fld { grid-template-columns: 1fr; gap: 4px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .split { grid-template-columns: 1fr; }
+  .dept-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .fld { grid-template-columns: 1fr; gap: 4px; }
+  .fld.inline { flex-direction: column; align-items: stretch; }
+  .fld.inline input { width: 100%; }
+  .search .btn { width: 100%; }
+  .side { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 760px) {
+  body { margin: 0; }
+  input, select { font-size: 16px; min-height: 44px; }
+  input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; }
+  .btn { min-height: 44px; }
+  .app { padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  .emblem { display: none; }
+  nav.menubar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--head); padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .menu { position: static; }
+  .menu-btn { width: 100%; height: 100%; min-height: 52px; font-size: 13px; }
+  .dropdown { position: fixed; top: auto; left: 8px; right: 8px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); min-width: 0; max-width: none; }
+  .dropdown button, .ctx button { min-height: 48px; font-size: 16px; }
+  .fld.inline { flex-direction: column; align-items: stretch; width: 100%; }
+  .fld.inline input { width: 100%; }
+  .search .btn { width: 100%; }
+  /* search results as cards */
+  .cards { border: 0; }
+  .cards table, .cards tbody, .cards tr, .cards td { display: block; width: 100%; }
+  .cards thead { display: none; }
+  .cards tr { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .cards td, .cards td.num { display: flex; justify-content: space-between; gap: 12px; text-align: end; white-space: normal; overflow-wrap: anywhere; }
+  .cards td::before { color: var(--muted); text-align: start; flex: none; }
+  .cards tr.sel td::before { color: inherit; }
+  .cards td:nth-child(1)::before { content: "N° bon"; }
+  .cards td:nth-child(2)::before { content: "Date bon"; }
+  .cards td:nth-child(3)::before { content: "Objet"; }
+  .cards td:nth-child(4)::before { content: "N° facture"; }
+  .cards td:nth-child(5)::before { content: "Date facture"; }
+  .cards td:nth-child(6)::before { content: "Montant (DA)"; }
+  .cards td:nth-child(7)::before { content: "Département"; }
+}
+@media (min-width: 761px) { #opts { display: none; } }
+</style>
+</head>
+<body>
+
+<section id="gate" class="gate" hidden></section>
+
+<div class="app">
+  <div class="emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1d4f9c"/><rect x="16" y="22" width="12" height="28" fill="#ffffff"/><rect x="30" y="14" width="10" height="36" fill="#ffffff"/><rect x="42" y="30" width="8" height="20" fill="#ffffff"/></svg></div>
+  <header class="top">
+    <div class="brand">Gestion des documents ANEP<small>Bons de commande, factures et paiements</small></div>
+    <nav class="menubar" aria-label="Menu principal">
+      <div class="menu">
+        <button class="menu-btn" aria-haspopup="true" aria-expanded="false">Bon de Commande</button>
+        <div class="dropdown" hidden>
+          <button data-go="bc-add">Ajouter un Bon de Commande</button>
+          <button data-go="bc-edit">Modifier un Bon de Commande</button>
+          <button data-go="bc-search">Chercher un Bon de Commande</button>
+          <button data-go="depts">Table des départements</button>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" aria-haspopup="true" aria-expanded="false">Facture ANEP</button>
+        <div class="dropdown" hidden>
+          <button data-go="fac-add">Ajouter une Facture</button>
+          <button data-go="fac-edit">Modifier une Facture</button>
+          <button data-go="motif">Ajouter un Motif de non paiement</button>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="menu-btn" aria-haspopup="true" aria-expanded="false">Paiement</button>
+        <div class="dropdown" hidden>
+          <button data-go="pay-add">Ajouter un paiement</button>
+          <button data-go="pay-edit">Modifier un paiement</button>
+          <button data-go="pay-assign">Attribuer un paiement</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="panel" id="screen"></main>
+
+  <div class="notice">
+    <span>Les données sont enregistrées dans ce navigateur. Les lignes d'exemple sont fictives.</span>
+    <button class="btn" id="reset">Restaurer les exemples</button>
+    <button class="btn" id="logout">Se déconnecter</button>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form id="dlg-form" novalidate>
+    <h3 id="dlg-title"></h3>
+    <div id="dlg-fields"></div>
+    <div class="msg bad" id="dlg-err" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="dlg-cancel">Annuler</button>
+      <button type="submit" class="btn primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var KEY = "anep-docs-v2";
+  var SAMPLE = {
+    depts: ["DGMP", "DMO", "DRHMG", "DDPIFR", "DFC"],
+    bons: [
+      { id: "b1", num: "BC-000101", dept: "DMO", date: "2026-10-04", objet: "Fournitures de bureau (exemple)" },
+      { id: "b2", num: "BC-000108", dept: "DFC", date: "2026-10-18", objet: "Maintenance des serveurs (exemple)" },
+      { id: "b3", num: "BC-000115", dept: "DGMP", date: "2026-11-02", objet: "Impression du rapport annuel (exemple)" }
+    ],
+    factures: [
+      { id: "f1", num: "FA-88421", date: "2026-10-20", montant: 128500, bon: "BC-000101" },
+      { id: "f2", num: "FA-88477", date: "2026-11-05", montant: 540000, bon: "BC-000108" }
+    ],
+    motifs: [],
+    paiements: [
+      { id: "p1", num: "PY-3051", date: "2026-11-01", montant: 128500, mode: "Virement", facture: "FA-88421" }
+    ]
+  };
+
+  var state = load();
+  var current = "home";
+  var found = null;     // record loaded by a search on an edit screen
+  var selDept = null;   // selected row in the departments table
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.depts && s.bons && s.factures && s.paiements) return Object.assign({ motifs: [] }, s);
+      }
+    } catch (e) {}
+    return clone(SAMPLE);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function uid() { return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function money(n) { return Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }); }
+  function dateFr(d) { var p = String(d || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : (d || ""); }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function screenEl() { return document.getElementById("screen"); }
+  function wrapOf() { return $(".wrap", screenEl()); }
+  function plain(label) { return label.replace(/\s*:$/, ""); }
+
+  function setScreen(title, html) {
+    var back = title === "Menu" ? "" : '<button class="btn" data-back>Retour</button>';
+    screenEl().innerHTML = '<div class="bar"><h2>' + esc(title) + '</h2>' + back + '</div><div class="body">' + html + '</div>';
+  }
+  function showMsg(el, text, bad) {
+    var m = $(".msg", el);
+    if (!m) return;
+    m.textContent = text;
+    m.className = "msg " + (text ? (bad ? "bad" : "ok") : "");
+  }
+
+  /* ---------- generic form pieces ---------- */
+  function field(f, val) {
+    var id = "f-" + f.k, ctrl;
+    if (f.type === "select") {
+      ctrl = '<select id="' + id + '" name="' + f.k + '">' +
+        f.opts.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join("") +
+        '</select>';
+    } else {
+      var v = val == null ? (f.type === "number" ? "0" : "") : val;
+      ctrl = '<input id="' + id + '" name="' + f.k + '" type="' + f.type + '"' +
+        (f.type === "number" ? ' min="0" step="any"' : '') + (f.ro ? ' readonly' : '') +
+        ' value="' + esc(v) + '">';
+    }
+    return '<label class="fld"><span>' + esc(f.label) + '</span>' + ctrl + '</label>';
+  }
+  function formHTML(fields, vals, buttons) {
+    return '<form class="form" novalidate><div class="fields">' +
+      fields.map(function (f) { return field(f, vals ? vals[f.k] : null); }).join("") +
+      '</div><div class="msg" role="status"></div><div class="actions">' +
+      buttons.map(function (b) {
+        return '<button type="' + (b.submit ? "submit" : "button") + '" class="btn' + (b.primary ? ' primary' : '') +
+          '" data-role="' + b.role + '">' + esc(b.label) + '</button>';
+      }).join("") + '</div></form>';
+  }
+  function searchForm(label, btn) {
+    return '<form class="search" novalidate><label class="fld inline"><span>' + esc(label) +
+      '</span><input name="q" autocomplete="off"></label><button type="submit" class="btn primary">' + esc(btn) +
+      '</button><div class="msg" role="status"></div></form><div class="wrap"></div>';
+  }
+  function readForm(root, fields) {
+    var out = {}, missing = [];
+    fields.forEach(function (f) {
+      var el = root.querySelector('[name="' + f.k + '"]');
+      var v = el.value.trim();
+      if (f.req && !f.ro && !v) missing.push(plain(f.label));
+      if (f.type === "number" && v !== "" && (isNaN(Number(v)) || Number(v) < 0)) missing.push(plain(f.label) + " (montant positif)");
+      out[f.k] = f.type === "number" ? (v === "" ? 0 : Number(v)) : v;
+    });
+    return { out: out, missing: missing };
+  }
+  function clearForm(root, fields) {
+    fields.forEach(function (f) {
+      if (f.ro) return;
+      var el = root.querySelector('[name="' + f.k + '"]');
+      if (f.type === "select") el.selectedIndex = 0;
+      else el.value = f.type === "number" ? "0" : "";
+    });
+    showMsg(root, "", false);
+  }
+  function missingMsg(form, missing) { showMsg(form, "À compléter : " + missing.join(", "), true); }
+
+  /* ---------- Bon de Commande ---------- */
+  function bcFields() {
+    return [
+      { k: "dept", label: "Departement :", type: "select", opts: state.depts, req: true },
+      { k: "num", label: "N° Bon de Commande :", type: "text", req: true },
+      { k: "date", label: "Date Bon de Commande :", type: "date", req: true },
+      { k: "objet", label: "Objet Bon de Commande :", type: "text", req: true }
+    ];
+  }
+  function renderBcAdd(msg) {
+    var fields = bcFields();
+    setScreen("Ajouter un Bon de Commande", formHTML(fields, null, [
+      { role: "clear", label: "Vider les champs" },
+      { role: "submit", submit: true, primary: true, label: "Sauvegarder" }
+    ]));
+    var form = $("form", screenEl());
+    if (msg) showMsg(form, msg, false);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = readForm(form, fields);
+      if (r.missing.length) return missingMsg(form, r.missing);
+      if (state.bons.some(function (b) { return b.num === r.out.num; })) return showMsg(form, "Ce numéro de bon de commande existe déjà.", true);
+      state.bons.push(Object.assign({ id: uid() }, r.out));
+      save();
+      renderBcAdd("Bon de commande enregistré.");
+    });
+    $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+  }
+  function renderBcEdit() {
+    setScreen("Modifier un Bon de Commande", searchForm("N° Bon de Commande :", "Chercher"));
+    var sf = $("form.search", screenEl());
+    sf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $('[name="q"]', sf).value.trim();
+      var b = state.bons.filter(function (x) { return x.num === q; })[0];
+      if (!b) { found = null; wrapOf().innerHTML = ""; return showMsg(sf, "Aucun bon de commande avec ce numéro.", true); }
+      found = b;
+      showMsg(sf, "", false);
+      var fields = bcFields().filter(function (f) { return f.k !== "num"; });
+      wrapOf().innerHTML = formHTML(fields, b, [
+        { role: "clear", label: "Vider les champs" },
+        { role: "submit", submit: true, primary: true, label: "Modifier BC" }
+      ]);
+      var form = $("form", wrapOf());
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var r = readForm(form, fields);
+        if (r.missing.length) return missingMsg(form, r.missing);
+        Object.assign(found, r.out);
+        save();
+        showMsg(form, "Bon de commande modifié.", false);
+      });
+      $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+    });
+  }
+  function renderBcSearch() {
+    setScreen("Chercher un Bon de Commande",
+      '<div class="searchbar"><label class="fld inline"><span>N° Bon de Commande :</span><input id="bq" autocomplete="off"></label></div>' +
+      '<button type="button" class="btn" id="opts">Options (copier, colonnes, Excel)</button>' +
+      '<div class="table-wrap cards"><table><thead><tr>' +
+      '<th>N° bon</th><th>Date bon</th><th>Objet</th><th>N° facture</th><th>Date facture</th><th class="num">Montant (DA)</th><th>Département</th>' +
+      '</tr></thead><tbody id="rows"></tbody></table></div><div class="empty" id="none" hidden>Aucun résultat.</div>');
+    var input = $("#bq");
+    function draw() {
+      var q = input.value.trim().toLowerCase();
+      var rows = [];
+      state.bons.slice().sort(function (a, b) { return a.num < b.num ? -1 : 1; }).forEach(function (b) {
+        if (q && b.num.toLowerCase().indexOf(q) === -1) return;
+        var fs = state.factures.filter(function (f) { return f.bon === b.num; });
+        if (!fs.length) fs = [null];
+        fs.forEach(function (f) {
+          rows.push('<tr><td>' + esc(b.num) + '</td><td>' + dateFr(b.date) + '</td><td>' + esc(b.objet) + '</td><td>' +
+            (f ? esc(f.num) : '') + '</td><td>' + (f ? dateFr(f.date) : '') + '</td><td class="num">' +
+            (f ? money(f.montant) : '') + '</td><td>' + esc(b.dept) + '</td></tr>');
+        });
+      });
+      $("#rows").innerHTML = rows.join("");
+      $("#none").hidden = rows.length > 0;
+      applySearchState();
+    }
+    input.addEventListener("input", draw);
+    setupSearchMenu();
+    $("#opts").addEventListener("click", function (e) {
+      e.stopPropagation();
+      var tr = $("#rows tr.sel") || $("#rows tr");
+      if (!tr) return;
+      selKey = keyOf(tr);
+      applySearchState();
+      openCtx(16, window.innerHeight, tr.children[0], tr);
+    });
+    draw();
+  }
+
+  /* ---------- Table des départements ---------- */
+  function renderDepts() {
+    setScreen("Table Departement",
+      '<div class="dept-layout"><div class="table-wrap"><table><thead><tr><th>Departement</th></tr></thead>' +
+      '<tbody id="drows"></tbody></table></div><div class="side">' +
+      '<button class="btn" id="dn">Nouveau</button>' +
+      '<button class="btn" id="dm">Modifier</button>' +
+      '<button class="btn danger" id="ds">Supprimer</button>' +
+      '<button class="btn" id="dc">Fermer</button></div></div>' +
+      '<div class="msg" id="dmsg" role="status"></div>');
+    drawDepts();
+    $("#drows").addEventListener("click", function (e) {
+      var tr = e.target.closest("tr[data-d]");
+      if (!tr) return;
+      selDept = tr.getAttribute("data-d");
+      drawDepts();
+    });
+    $("#dn").addEventListener("click", function () { openDeptDialog(null); });
+    $("#dm").addEventListener("click", function () {
+      if (!selDept) return showMsg($("#dmsg").parentNode, "Sélectionnez un département.", true);
+      openDeptDialog(selDept);
+    });
+    $("#ds").addEventListener("click", function () {
+      var msgEl = $("#dmsg").parentNode;
+      if (!selDept) return showMsg(msgEl, "Sélectionnez un département.", true);
+      if (state.bons.some(function (b) { return b.dept === selDept; })) {
+        return showMsg(msgEl, "Impossible : ce département est utilisé par un bon de commande.", true);
+      }
+      var btn = $("#ds");
+      if (btn.getAttribute("data-armed") !== "1") {
+        btn.setAttribute("data-armed", "1");
+        btn.textContent = "Confirmer ?";
+        setTimeout(function () { if (btn.isConnected) { btn.removeAttribute("data-armed"); btn.textContent = "Supprimer"; } }, 3000);
+        return;
+      }
+      state.depts = state.depts.filter(function (d) { return d !== selDept; });
+      save();
+      selDept = null;
+      renderDepts();
+      showMsg($("#dmsg").parentNode, "Département supprimé.", false);
+    });
+    $("#dc").addEventListener("click", function () { go("home"); });
+  }
+  function drawDepts() {
+    $("#drows").innerHTML = state.depts.map(function (d) {
+      return '<tr data-d="' + esc(d) + '" class="pickable' + (d === selDept ? ' sel' : '') + '"><td>' + esc(d) + '</td></tr>';
+    }).join("");
+  }
+  function openDeptDialog(name) {
+    var dlg = $("#dlg");
+    dlg.setAttribute("data-old", name || "");
+    $("#dlg-title").textContent = name ? "Modifier le département" : "Nouveau département";
+    $("#dlg-fields").innerHTML = '<label class="fld"><span>Departement</span><input id="dinput" autocomplete="off" value="' + esc(name || "") + '"></label>';
+    $("#dlg-err").textContent = "";
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    $("#dinput").focus();
+  }
+  function closeDlg() {
+    var dlg = $("#dlg");
+    if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+  }
+  $("#dlg-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("#dinput").value.trim().toUpperCase();
+    var old = $("#dlg").getAttribute("data-old");
+    if (!name) { $("#dlg-err").textContent = "Saisissez le nom du département."; return; }
+    if (name !== old && state.depts.indexOf(name) !== -1) { $("#dlg-err").textContent = "Ce département existe déjà."; return; }
+    if (old) {
+      state.depts = state.depts.map(function (d) { return d === old ? name : d; });
+      state.bons.forEach(function (b) { if (b.dept === old) b.dept = name; });
+      selDept = name;
+    } else {
+      state.depts.push(name);
+    }
+    save();
+    closeDlg();
+    renderDepts();
+  });
+  $("#dlg-cancel").addEventListener("click", closeDlg);
+
+  /* ---------- Facture ANEP ---------- */
+  function facFields(skipNum) {
+    var fs = [
+      { k: "num", label: "N° de Facture :", type: "text", req: true },
+      { k: "date", label: "Date de Facture :", type: "date", req: true },
+      { k: "montant", label: "Montant de la Facture :", type: "number", req: true },
+      { k: "bon", label: "N° de Bon de Commande :", type: "text", req: true }
+    ];
+    return skipNum ? fs.filter(function (f) { return f.k !== "num"; }) : fs;
+  }
+  // Form on the left, the list of purchase orders on the right: clicking a row fills N° de Bon de Commande.
+  function factureForm(vals, buttons, onSubmit, skipNum) {
+    var fields = facFields(skipNum);
+    wrapOf().innerHTML = '<div class="split"><div class="split-form">' + formHTML(fields, vals, buttons) +
+      '</div><aside class="picker"><label class="fld"><span>N° BC :</span><input id="pq" autocomplete="off"></label>' +
+      '<div class="pick-head">N_bon_commande</div><div id="plist" class="pick-list"></div></aside></div>';
+    var form = $("form", wrapOf());
+    function drawPick() {
+      var q = $("#pq").value.trim().toLowerCase();
+      var list = state.bons.filter(function (b) { return b.num.toLowerCase().indexOf(q) !== -1; })
+        .sort(function (a, b) { return a.num < b.num ? -1 : 1; });
+      $("#plist").innerHTML = list.length
+        ? list.map(function (b) { return '<button type="button" class="pick-row" data-num="' + esc(b.num) + '">' + esc(b.num) + '</button>'; }).join("")
+        : '<div class="empty">Aucun bon de commande.</div>';
+    }
+    $("#pq").addEventListener("input", drawPick);
+    drawPick();
+    $("#plist").addEventListener("click", function (e) {
+      var row = e.target.closest(".pick-row");
+      if (row) $('[name="bon"]', form).value = row.getAttribute("data-num");
+    });
+    form.addEventListener("submit", function (e) { e.preventDefault(); onSubmit(form, fields); });
+    $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+    return form;
+  }
+  function renderFacAdd() {
+    setScreen("Saisie d'une Facture", '<div class="wrap"></div>');
+    factureForm(null, [
+      { role: "clear", label: "Vider les champs" },
+      { role: "submit", submit: true, primary: true, label: "Enregistrer" }
+    ], function (form, fields) {
+      var r = readForm(form, fields);
+      if (r.missing.length) return missingMsg(form, r.missing);
+      if (state.factures.some(function (f) { return f.num === r.out.num; })) return showMsg(form, "Cette facture existe déjà.", true);
+      if (!state.bons.some(function (b) { return b.num === r.out.bon; })) return showMsg(form, "Bon de commande introuvable.", true);
+      state.factures.push(Object.assign({ id: uid() }, r.out));
+      save();
+      renderFacAdd();
+      showMsg($("form", screenEl()), "Facture enregistrée.", false);
+    }, false);
+  }
+  function renderFacEdit() {
+    setScreen("Modification d'une Facture", searchForm("N° de Facture :", "Chercher"));
+    var sf = $("form.search", screenEl());
+    sf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $('[name="q"]', sf).value.trim();
+      var f = state.factures.filter(function (x) { return x.num === q; })[0];
+      if (!f) { found = null; wrapOf().innerHTML = ""; return showMsg(sf, "Aucune facture avec ce numéro.", true); }
+      found = f;
+      showMsg(sf, "", false);
+      factureForm(f, [
+        { role: "clear", label: "Vider les champs" },
+        { role: "submit", submit: true, primary: true, label: "Modifier" }
+      ], function (form, fields) {
+        var r = readForm(form, fields);
+        if (r.missing.length) return missingMsg(form, r.missing);
+        if (!state.bons.some(function (b) { return b.num === r.out.bon; })) return showMsg(form, "Bon de commande introuvable.", true);
+        Object.assign(found, r.out);
+        save();
+        showMsg(form, "Facture modifiée.", false);
+      }, true);
+    });
+  }
+  function renderMotif() {
+    setScreen("Saisi d'un motif de non paiement", searchForm("N° de Facture :", "Chercher"));
+    var sf = $("form.search", screenEl());
+    sf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $('[name="q"]', sf).value.trim();
+      var f = state.factures.filter(function (x) { return x.num === q; })[0];
+      if (!f) { wrapOf().innerHTML = ""; return showMsg(sf, "Aucune facture avec ce numéro.", true); }
+      showMsg(sf, "", false);
+      var fields = [
+        { k: "date", label: "Date de Facture :", type: "date", ro: true },
+        { k: "montant", label: "Montant de la Facture :", type: "number", ro: true },
+        { k: "bon", label: "N° de Bon de Commande :", type: "text", ro: true },
+        { k: "motif", label: "Motif :", type: "text", req: true },
+        { k: "mdate", label: "Date de Motif :", type: "date", req: true }
+      ];
+      wrapOf().innerHTML = formHTML(fields, { date: f.date, montant: f.montant, bon: f.bon, motif: "", mdate: "" }, [
+        { role: "clear", label: "Vider les champs" },
+        { role: "submit", submit: true, primary: true, label: "Ajouter Motif" }
+      ]);
+      var form = $("form", wrapOf());
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var r = readForm(form, fields);
+        if (r.missing.length) return missingMsg(form, r.missing);
+        state.motifs.push({ id: uid(), facture: f.num, motif: r.out.motif, date: r.out.mdate });
+        save();
+        clearForm(form, fields);
+        showMsg(form, "Motif enregistré.", false);
+      });
+      $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+    });
+  }
+
+  /* ---------- Paiement (screens still to be confirmed) ---------- */
+  function payFields(skipNum) {
+    var fs = [
+      { k: "num", label: "N° de Paiement :", type: "text", req: true },
+      { k: "facture", label: "N° de Facture :", type: "text", req: true },
+      { k: "date", label: "Date de Paiement :", type: "date", req: true },
+      { k: "montant", label: "Montant du Paiement :", type: "number", req: true },
+      { k: "mode", label: "Mode de paiement :", type: "select", opts: ["Virement", "Chèque", "Espèces"], req: true }
+    ];
+    return skipNum ? fs.filter(function (f) { return f.k !== "num"; }) : fs;
+  }
+  function renderPayAdd() {
+    var fields = payFields(false);
+    setScreen("Ajouter un paiement", formHTML(fields, null, [
+      { role: "clear", label: "Vider les champs" },
+      { role: "submit", submit: true, primary: true, label: "Enregistrer" }
+    ]));
+    var form = $("form", screenEl());
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = readForm(form, fields);
+      if (r.missing.length) return missingMsg(form, r.missing);
+      if (state.paiements.some(function (p) { return p.num === r.out.num; })) return showMsg(form, "Ce paiement existe déjà.", true);
+      if (!state.factures.some(function (f) { return f.num === r.out.facture; })) return showMsg(form, "Facture introuvable.", true);
+      state.paiements.push(Object.assign({ id: uid() }, r.out));
+      save();
+      renderPayAdd();
+      showMsg($("form", screenEl()), "Paiement enregistré.", false);
+    });
+    $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+  }
+  function renderPayEdit() {
+    setScreen("Modifier un paiement", searchForm("N° de Paiement :", "Chercher"));
+    var sf = $("form.search", screenEl());
+    sf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $('[name="q"]', sf).value.trim();
+      var p = state.paiements.filter(function (x) { return x.num === q; })[0];
+      if (!p) { found = null; wrapOf().innerHTML = ""; return showMsg(sf, "Aucun paiement avec ce numéro.", true); }
+      found = p;
+      showMsg(sf, "", false);
+      var fields = payFields(true);
+      wrapOf().innerHTML = formHTML(fields, p, [
+        { role: "clear", label: "Vider les champs" },
+        { role: "submit", submit: true, primary: true, label: "Modifier" }
+      ]);
+      var form = $("form", wrapOf());
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var r = readForm(form, fields);
+        if (r.missing.length) return missingMsg(form, r.missing);
+        if (!state.factures.some(function (f) { return f.num === r.out.facture; })) return showMsg(form, "Facture introuvable.", true);
+        Object.assign(found, r.out);
+        save();
+        showMsg(form, "Paiement modifié.", false);
+      });
+      $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+    });
+  }
+  function renderPayAssign() {
+    var fields = [
+      { k: "num", label: "N° de Paiement :", type: "text", req: true },
+      { k: "facture", label: "N° de Facture :", type: "text", req: true }
+    ];
+    setScreen("Attribuer un paiement", formHTML(fields, null, [
+      { role: "clear", label: "Vider les champs" },
+      { role: "submit", submit: true, primary: true, label: "Attribuer" }
+    ]));
+    var form = $("form", screenEl());
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = readForm(form, fields);
+      if (r.missing.length) return missingMsg(form, r.missing);
+      var p = state.paiements.filter(function (x) { return x.num === r.out.num; })[0];
+      if (!p) return showMsg(form, "Paiement introuvable.", true);
+      if (!state.factures.some(function (f) { return f.num === r.out.facture; })) return showMsg(form, "Facture introuvable.", true);
+      p.facture = r.out.facture;
+      save();
+      showMsg(form, "Paiement attribué à la facture " + r.out.facture + ".", false);
+    });
+    $('[data-role="clear"]', form).addEventListener("click", function () { clearForm(form, fields); });
+  }
+
+  /* ---------- search table: right-click menu and column picker ---------- */
+  var SEARCH_COLS = ["N° bon", "Date bon", "Objet", "N° facture", "Date facture", "Montant (DA)", "Département"];
+  var selKey = null;
+  var hiddenCols = {};
+  function closeCtx() { document.querySelectorAll(".ctx, .colpanel").forEach(function (n) { n.remove(); }); }
+  function keyOf(tr) { return tr.children[0].textContent + "|" + tr.children[3].textContent; }
+  function toast(text) {
+    var s = $("#smsg");
+    if (!s) {
+      s = document.createElement("div");
+      s.id = "smsg";
+      s.className = "msg ok";
+      var bar = $(".searchbar");
+      if (bar) bar.appendChild(s);
+    }
+    if (s) s.textContent = text;
+  }
+  function applySearchState() {
+    if (current !== "bc-search") return;
+    Array.prototype.forEach.call(screenEl().querySelectorAll("thead th"), function (th, i) { th.hidden = !!hiddenCols[i]; });
+    Array.prototype.forEach.call(screenEl().querySelectorAll("#rows tr"), function (tr) {
+      tr.classList.toggle("sel", keyOf(tr) === selKey);
+      Array.prototype.forEach.call(tr.children, function (td, i) { td.hidden = !!hiddenCols[i]; });
+    });
+  }
+  function visibleCells(tr) {
+    return Array.prototype.filter.call(tr.children, function (td, i) { return !hiddenCols[i]; });
+  }
+  function tsvOf(trs) {
+    return trs.map(function (tr) {
+      return visibleCells(tr).map(function (td) { return td.textContent.trim(); }).join("\t");
+    }).join("\n");
+  }
+  function headerTsv() {
+    return SEARCH_COLS.filter(function (c, i) { return !hiddenCols[i]; }).join("\t");
+  }
+  function copyText(text, ok, fail) {
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      if (done) ok(); else fail();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else {
+      fallback();
+    }
+  }
+  function copyOrNotice(text, msg) {
+    copyText(text, function () { toast(msg); }, function () { toast("Copie impossible dans cet affichage."); });
+  }
+  function openExcel() {
+    var a = document.createElement("a");
+    a.href = "https://excel.new";
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function openCtx(x, y, td, tr) {
+    closeCtx();
+    var cellText = td.textContent.trim();
+    var short = cellText.length > 40 ? cellText.slice(0, 40) + "…" : cellText;
+    var m = document.createElement("div");
+    m.className = "ctx";
+    m.setAttribute("role", "menu");
+    m.innerHTML =
+      '<button type="button" role="menuitem" data-c="cols">Sélectionner les colonnes…</button><hr>' +
+      '<button type="button" role="menuitem" data-c="row">Copier la ligne</button>' +
+      '<button type="button" role="menuitem" data-c="cell">Copier \'' + esc(short) + '\'</button>' +
+      '<button type="button" role="menuitem" data-c="all">Tout copier</button><hr>' +
+      '<button type="button" role="menuitem" data-c="xls">Exporter la table vers Excel…</button>';
+    document.body.appendChild(m);
+    m.style.left = Math.max(8, Math.min(x, window.innerWidth - 300)) + "px";
+    m.style.top = Math.max(8, Math.min(y, window.innerHeight - m.offsetHeight - 8)) + "px";
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-c]");
+      if (!b) return;
+      var c = b.getAttribute("data-c");
+      closeCtx();
+      if (c === "cols") return openColPanel();
+      var all = Array.prototype.slice.call(screenEl().querySelectorAll("#rows tr"));
+      if (c === "row") copyOrNotice(tsvOf([tr]), "Ligne copiée.");
+      else if (c === "cell") copyOrNotice(cellText, "Valeur copiée.");
+      else if (c === "all") copyOrNotice(headerTsv() + "\n" + tsvOf(all), "Tableau copié.");
+      else if (c === "xls") { copyOrNotice(headerTsv() + "\n" + tsvOf(all), "Tableau copié. Collez-le dans Excel."); openExcel(); }
+    });
+  }
+  function openColPanel() {
+    closeCtx();
+    var p = document.createElement("div");
+    p.className = "colpanel";
+    p.innerHTML = '<div class="colpanel-title">Sélectionner les colonnes</div>' +
+      SEARCH_COLS.map(function (c, i) {
+        return '<label class="chk"><input type="checkbox" data-i="' + i + '"' + (hiddenCols[i] ? '' : ' checked') + '><span>' + esc(c) + '</span></label>';
+      }).join("") +
+      '<div class="actions"><button type="button" class="btn primary" data-close>Fermer</button></div>';
+    document.body.appendChild(p);
+    p.addEventListener("change", function (e) {
+      var i = Number(e.target.getAttribute("data-i"));
+      hiddenCols[i] = !e.target.checked;
+      applySearchState();
+    });
+    p.addEventListener("click", function (e) {
+      if (e.target.closest("[data-close]")) closeCtx();
+    });
+  }
+  function setupSearchMenu() {
+    var wrap = screenEl().querySelector(".table-wrap");
+    if (!wrap) return;
+    wrap.addEventListener("click", function (e) {
+      var tr = e.target.closest("tbody tr");
+      if (!tr) return;
+      selKey = keyOf(tr);
+      applySearchState();
+    });
+    wrap.addEventListener("contextmenu", function (e) {
+      var td = e.target.closest("td");
+      var tr = e.target.closest("tbody tr");
+      if (!td || !tr) return;
+      e.preventDefault();
+      selKey = keyOf(tr);
+      applySearchState();
+      openCtx(e.clientX, e.clientY, td, tr);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.isConnected && !e.target.closest(".ctx, .colpanel")) closeCtx();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCtx(); });
+
+  /* ---------- navigation ---------- */
+  function renderHome() {
+    setScreen("Menu", '<p class="hint">Choisissez une opération dans le menu : Bon de Commande, Facture ANEP ou Paiement.</p>');
+  }
+  var SCREENS = {
+    home: renderHome,
+    "bc-add": renderBcAdd, "bc-edit": renderBcEdit, "bc-search": renderBcSearch, depts: renderDepts,
+    "fac-add": renderFacAdd, "fac-edit": renderFacEdit, motif: renderMotif,
+    "pay-add": renderPayAdd, "pay-edit": renderPayEdit, "pay-assign": renderPayAssign
+  };
+  function go(name) {
+    current = name;
+    found = null;
+    selDept = null;
+    closeCtx();
+    screenEl().classList.toggle("bg-menu", name === "home");
+    (SCREENS[name] || renderHome)();
+  }
+  function closeMenus() {
+    document.querySelectorAll(".dropdown").forEach(function (d) { d.hidden = true; });
+    document.querySelectorAll(".menu-btn").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+  }
+  document.querySelectorAll(".menu-btn").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var dd = b.nextElementSibling;
+      var open = dd.hidden;
+      closeMenus();
+      dd.hidden = !open;
+      b.setAttribute("aria-expanded", String(open));
+    });
+  });
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      closeMenus();
+      go(b.getAttribute("data-go"));
+    });
+  });
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+  screenEl().addEventListener("click", function (e) {
+    if (e.target.closest("[data-back]")) go("home");
+  });
+  $("#reset").addEventListener("click", function () {
+    if (!window.confirm("Remplacer toutes vos données par les exemples ?")) return;
+    state = clone(SAMPLE);
+    save();
+    go("home");
+  });
+
+  /* ---------- administrator login (kept in this browser) ---------- */
+  var AUTH_KEY = "anep-auth-v1";
+  function getAuth() { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } }
+  function setAuth(a) { try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); } catch (e) {} }
+  function sessionOn() { try { return sessionStorage.getItem("anep-session") === "1"; } catch (e) { return false; } }
+  function setSession(on) { try { if (on) sessionStorage.setItem("anep-session", "1"); else sessionStorage.removeItem("anep-session"); } catch (e) {} }
+  function hashPw(user, pw) {
+    var text = user + "|" + pw;
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+        return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      });
+    }
+    var h = 0;
+    for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+    return Promise.resolve("fb" + h);
+  }
+  function enter() { $("#gate").hidden = true; $(".app").hidden = false; go("home"); }
+  function showGate(setup) {
+    var g = $("#gate");
+    $(".app").hidden = true;
+    g.hidden = false;
+    g.innerHTML = '<div class="gate-card">' +
+      '<div class="gate-title">' + (setup ? "Créer le compte administrateur" : "Connexion administrateur") + '</div>' +
+      '<p class="hint">' + (setup ? "Premier accès sur ce navigateur : choisissez un identifiant et un mot de passe (6 caractères minimum)." : "Saisissez vos identifiants pour accéder au menu.") + '</p>' +
+      '<form id="gform" novalidate>' +
+      '<label class="fld"><span>Identifiant</span><input name="u" autocomplete="username"></label>' +
+      '<label class="fld"><span>Mot de passe</span><input name="p" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '"></label>' +
+      (setup ? '<label class="fld"><span>Confirmer</span><input name="p2" type="password" autocomplete="new-password"></label>' : '') +
+      '<div class="msg bad" id="gerr" role="alert"></div>' +
+      '<div class="actions"><button type="submit" class="btn primary">' + (setup ? "Créer le compte" : "Se connecter") + '</button></div>' +
+      '</form></div>';
+    var form = $("#gform");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var u = $('[name="u"]', form).value.trim();
+      var p = $('[name="p"]', form).value;
+      var err = $("#gerr");
+      err.textContent = "";
+      if (!u || !p) { err.textContent = "Saisissez l'identifiant et le mot de passe."; return; }
+      if (setup) {
+        if (p.length < 6) { err.textContent = "Le mot de passe doit contenir au moins 6 caractères."; return; }
+        if (p !== $('[name="p2"]', form).value) { err.textContent = "Les mots de passe ne correspondent pas."; return; }
+        hashPw(u, p).then(function (h) { setAuth({ user: u, hash: h }); setSession(true); enter(); });
+      } else {
+        var a = getAuth() || {};
+        hashPw(u, p).then(function (h) {
+          if (u === a.user && h === a.hash) { setSession(true); enter(); }
+          else err.textContent = "Identifiant ou mot de passe incorrect.";
+        });
+      }
+    });
+  }
+  $("#logout").addEventListener("click", function () {
+    setSession(false);
+    showGate(!getAuth());
+  });
+  if (sessionOn() && getAuth()) enter(); else showGate(!getAuth());
+})();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
